@@ -1,0 +1,26 @@
+[package]
+name = "image-viewer"
+version = "0.1.0"
+edition = "2024"
+
+description = "A lightweight, minimal image viewer for Linux."
+authors = ["Kayra <karahancikaira@gmail.com>"]
+maintainers = ["Kayra <karahancikaira@gmail.com>"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/krhkayra/image-viewer"
+homepage = "https://github.com/krhkayra/image-viewer"
+readme = "README.md"
+keywords = ["image-viewer", "gtk4", "linux", "wayland", "hyprland"]
+categories = ["multimedia::images", "gui"]
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.10" }
+
+image = {
+    version = "0.25",
+    default-features = false,
+    features = ["jpeg", "png", "webp", "bmp"]
+}
+
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
