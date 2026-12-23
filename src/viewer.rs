@@ -9,6 +9,9 @@ use gtk::{
     EventControllerKey,
     EventControllerScroll,
     EventControllerScrollFlags,
+    FileChooserAction,
+    FileChooserNative,
+    FileFilter,
     GestureDrag,
     Label,
     Orientation,
@@ -444,6 +447,117 @@ pub fn build_window(
 
     keyboard.connect_key_pressed(move |_, keyval, _, modifiers| {
         let character = keyval.to_unicode();
+
+        // Open image using the native file chooser.
+        if matches!(character, Some('o') | Some('O')) {
+            let dialog = FileChooserNative::new(
+                Some("Open Image"),
+                Some(&key_window),
+                FileChooserAction::Open,
+                Some("Open"),
+                Some("Cancel"),
+            );
+
+            let filter = FileFilter::new();
+            filter.set_name(Some("Supported images"));
+
+            filter.add_mime_type("image/jpeg");
+            filter.add_mime_type("image/png");
+            filter.add_mime_type("image/webp");
+            filter.add_mime_type("image/bmp");
+
+            dialog.add_filter(&filter);
+
+            let image_state = key_state.clone();
+            let image_area = key_area.clone();
+            let image_status = key_status.clone();
+            let image_window = key_window.clone();
+            let image_sidebar_list = key_sidebar_list.clone();
+
+            dialog.connect_response(move |dialog, response| {
+                if response == gtk::ResponseType::Accept {
+                    if let Some(file) = dialog.file() {
+                        if let Some(path) = file.path() {
+                            match image_loader::load_image(&path) {
+                                Ok(image) => {
+                                    // Collect images from the selected image's directory.
+                                    let (files, index) = collect_images(&path);
+
+                                    // Update viewer state.
+                                    {
+                                        let mut state = image_state.borrow_mut();
+
+                                        state.surface = Some(image.surface);
+                                        state.image_width = image.width as f64;
+                                        state.image_height = image.height as f64;
+
+                                        state.zoom = 1.0;
+                                        state.pan_x = 0.0;
+                                        state.pan_y = 0.0;
+                                        state.rotation = 0;
+
+                                        state.files = files;
+                                        state.current_index = index;
+                                    }
+
+                                    // Read the updated image list.
+                                    let (files, current_index) = {
+                                        let state = image_state.borrow();
+
+                                        (
+                                            state.files.clone(),
+                                            state.current_index,
+                                        )
+                                    };
+
+                                    // Replace the old sidebar contents.
+                                    sidebar::refresh_sidebar(
+                                        &image_sidebar_list,
+                                        &files,
+                                    );
+
+                                    // Select the newly opened image.
+                                    if let Some(row) = image_sidebar_list
+                                        .row_at_index(current_index as i32)
+                                    {
+                                        image_sidebar_list.select_row(Some(&row));
+                                    }
+
+                                    // Update window title.
+                                    let filename = path
+                                        .file_name()
+                                        .and_then(|name| name.to_str())
+                                        .unwrap_or("Image Viewer");
+
+                                    image_window.set_title(Some(
+                                        &format!("{filename} — Image Viewer")
+                                    ));
+
+                                    // Update status bar.
+                                    {
+                                        let state = image_state.borrow();
+                                        update_status(&image_status, &state);
+                                    }
+
+                                    // Redraw image.
+                                    image_area.queue_draw();
+                                }
+
+                                Err(error) => {
+                                    eprintln!("Image loading failed: {error}");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                dialog.destroy();
+            });
+
+            dialog.show();
+
+            return gtk::glib::Propagation::Stop;
+        }
 
         // Open settings.
         if matches!(character, Some('s') | Some('S')) {

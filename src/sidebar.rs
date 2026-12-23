@@ -14,57 +14,7 @@ use gtk::{
 
 use std::path::PathBuf;
 
-pub fn build_sidebar(
-    files: &[PathBuf],
-    on_select: impl Fn(usize) + 'static,
-) -> (ScrolledWindow, ListBox) {
-    // Custom sidebar styling.
-    let css = gtk::CssProvider::new();
-
-    css.load_from_data(
-        "
-        list.image-sidebar {
-            background: transparent;
-        }
-
-        list.image-sidebar > row {
-            border-radius: 0;
-            outline: none;
-            box-shadow: none;
-            background: transparent;
-            padding: 0;
-            margin: 2px 0;
-        }
-
-        list.image-sidebar > row:selected,
-        list.image-sidebar > row:selected:focus {
-            border-radius: 0;
-            outline: none;
-            box-shadow: none;
-            background: alpha(@accent_bg_color, 0.25);
-        }
-
-        list.image-sidebar > row:focus {
-            outline: none;
-            box-shadow: none;
-        }
-        "
-    );
-
-    if let Some(display) = gtk::gdk::Display::default() {
-        gtk::style_context_add_provider_for_display(
-            &display,
-            &css,
-            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-    }
-
-    // Image list.
-    let list = ListBox::new();
-
-    list.set_selection_mode(SelectionMode::Single);
-    list.add_css_class("image-sidebar");
-
+fn append_image_rows(list: &ListBox, files: &[PathBuf]) {
     for path in files {
         let row = ListBoxRow::new();
 
@@ -119,6 +69,70 @@ pub fn build_sidebar(
         row.set_child(Some(&content));
         list.append(&row);
     }
+}
+
+pub fn refresh_sidebar(list: &ListBox, files: &[PathBuf]) {
+    // Remove existing rows.
+    while let Some(child) = list.first_child() {
+        list.remove(&child);
+    }
+
+    // Populate sidebar with the new directory's images.
+    append_image_rows(list, files);
+}
+
+pub fn build_sidebar(
+    files: &[PathBuf],
+    on_select: impl Fn(usize) + 'static,
+) -> (ScrolledWindow, ListBox) {
+    // Custom sidebar styling.
+    let css = gtk::CssProvider::new();
+
+    css.load_from_data(
+        "
+        list.image-sidebar {
+            background: transparent;
+        }
+
+        list.image-sidebar > row {
+            border-radius: 0;
+            outline: none;
+            box-shadow: none;
+            background: transparent;
+            padding: 0;
+            margin: 2px 0;
+        }
+
+        list.image-sidebar > row:selected,
+        list.image-sidebar > row:selected:focus {
+            border-radius: 0;
+            outline: none;
+            box-shadow: none;
+            background: alpha(@accent_bg_color, 0.25);
+        }
+
+        list.image-sidebar > row:focus {
+            outline: none;
+            box-shadow: none;
+        }
+        "
+    );
+
+    if let Some(display) = gtk::gdk::Display::default() {
+        gtk::style_context_add_provider_for_display(
+            &display,
+            &css,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+    }
+
+    // Image list.
+    let list = ListBox::new();
+
+    list.set_selection_mode(SelectionMode::Single);
+    list.add_css_class("image-sidebar");
+
+    append_image_rows(&list, files);
 
     // Selection callback.
     list.connect_row_selected(move |_, row| {
