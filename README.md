@@ -78,6 +78,11 @@ The compiled binary will be available at:
 target/release/image-viewer
 ```
 
+or
+```bash
+sudo make install
+```
+
 ## Technology Stack
 
 - **Rust** — Application logic
