@@ -1,8 +1,7 @@
-
 mod image_loader;
+mod settings;
 mod sidebar;
 mod viewer;
-mod settings;
 
 use gtk::prelude::*;
 use gtk::{Application, gio};
@@ -33,11 +32,7 @@ fn main() {
     let activate_settings = settings.clone();
 
     app.connect_activate(move |app| {
-        viewer::build_window(
-            app,
-            None,
-            activate_settings.clone(),
-        );
+        viewer::build_window(app, None, activate_settings.clone());
     });
 
     let open_settings = settings.clone();
@@ -45,11 +40,7 @@ fn main() {
     app.connect_open(move |app, files, _hint| {
         if let Some(file) = files.first() {
             if let Some(path) = file.path() {
-                viewer::build_window(
-                    app,
-                    Some(path),
-                    open_settings.clone(),
-                );
+                viewer::build_window(app, Some(path), open_settings.clone());
             } else {
                 eprintln!("Only local image files are supported currently.");
             }
@@ -58,4 +49,3 @@ fn main() {
 
     app.run();
 }
-

@@ -1,4 +1,3 @@
-
 use gtk::cairo::{Format, ImageSurface};
 
 use std::path::Path;
@@ -46,13 +45,8 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, Box<dyn std::error::Error>
 
     let stride = width as i32 * 4;
 
-    let surface = ImageSurface::create_for_data(
-        pixels,
-        Format::ARgb32,
-        width as i32,
-        height as i32,
-        stride,
-    )?;
+    let surface =
+        ImageSurface::create_for_data(pixels, Format::ARgb32, width as i32, height as i32, stride)?;
 
     Ok(LoadedImage {
         surface,
